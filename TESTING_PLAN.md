@@ -18,7 +18,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step A1 — Create the project
 
-- [ ] Run the following commands:
+- [x] Run the following commands:
 
   ```
   mkdir -p duckdb-pipeline/data/raw duckdb-pipeline/data/processed duckdb-pipeline/sql
@@ -33,7 +33,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step A2 — Extract and fix `generate_data.py`
 
-- [ ] Create `duckdb-pipeline/generate_data.py` from the article's "Generate Sample Data" block. Strip all backslash escapes from comments and SQL.
+- [x] Create `duckdb-pipeline/generate_data.py` from the article's "Generate Sample Data" block. Strip all backslash escapes from comments and SQL.
 
   **Verify before checking:**
   - `uv run generate_data.py` completes without error
@@ -44,7 +44,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step A3 — Extract and fix `pipeline_local.py`
 
-- [ ] Create `duckdb-pipeline/pipeline_local.py` from the article's "Transform, Aggregate, And Write" block. Strip escapes. Set `memory_limit` and `threads` to values appropriate for your machine.
+- [x] Create `duckdb-pipeline/pipeline_local.py` from the article's "Transform, Aggregate, And Write" block. Strip escapes. Set `memory_limit` and `threads` to values appropriate for your machine.
 
   **Verify before checking:**
   - Script prints an elapsed time (should be well under 5 seconds for 2M rows)
@@ -57,12 +57,23 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step A4 — Extract and fix `inspect_plan.py`
 
-- [ ] Create `duckdb-pipeline/inspect_plan.py` from the article's "Inspect The Query Plan" block. Strip escapes.
+- [x] Create `duckdb-pipeline/inspect_plan.py` from the article's "Inspect The Query Plan" block. Strip escapes.
 
   **Verify before checking:**
   - `uv run inspect_plan.py` prints multi-line query plan output
   - The output contains `PARQUET_SCAN` with a `Filters` annotation — this confirms the `country = 'US'` filter is pushed into the scan, not applied after reading every row
   - If `Filters` is absent, the predicate pushdown claim in the article does not hold for your DuckDB version — note this before checking the box
+
+### Step A5 — Commit Setup A
+
+- [x] Commit all Setup A scripts once all four steps above are verified.
+
+  ```
+  git add duckdb-pipeline/
+  git commit -m "Add Setup A scripts: local Parquet pipeline (verified working)"
+  ```
+
+  **Verify before checking:** `git log --oneline -1` shows the commit.
 
 ---
 
@@ -176,6 +187,17 @@ Check each box only after you have confirmed the step works. Do not proceed to t
   **Verify before checking:**
   - `docker compose ps` shows no running containers
   - The `-v` flag removed volumes — MinIO state is gone. If you want to re-run Setup B from scratch, the stack is clean.
+
+### Step B7 — Commit Setup B
+
+- [ ] Commit all Setup B scripts once all steps above are verified.
+
+  ```
+  git add duckdb-pipeline/
+  git commit -m "Add Setup B scripts: Iceberg REST catalog pipeline (verified working)"
+  ```
+
+  **Verify before checking:** `git log --oneline -1` shows the commit.
 
 ---
 
