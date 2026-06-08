@@ -140,7 +140,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step B3 — Extract and fix `pipeline_iceberg.py` (initial load)
 
-- [ ] Create `duckdb-pipeline/setup_b/pipeline_iceberg.py` from the article's "Connect, Create, And Load" block. Strip all escapes. Confirm these values match the Docker Compose defaults:
+- [x] Create `duckdb-pipeline/setup_b/pipeline_iceberg.py` from the article's "Connect, Create, And Load" block. Strip all escapes. Confirm these values match the Docker Compose defaults:
   - `KEY_ID`: `admin`
   - `SECRET`: `password`
   - MinIO `ENDPOINT`: `127.0.0.1:9000`
