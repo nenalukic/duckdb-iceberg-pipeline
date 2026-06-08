@@ -33,10 +33,10 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step A2 — Extract and fix `generate_data.py`
 
-- [x] Create `duckdb-pipeline/generate_data.py` from the article's "Generate Sample Data" block. Strip all backslash escapes from comments and SQL.
+- [x] Create `duckdb-pipeline/setup_a/generate_data.py` from the article's "Generate Sample Data" block. Strip all backslash escapes from comments and SQL.
 
   **Verify before checking:**
-  - `uv run generate_data.py` completes without error
+  - `uv run setup_a/generate_data.py` completes without error
   - `data/raw/sales.parquet` exists and is 60–80 MB
   - Spot-check with `uv run python -c "import duckdb; print(duckdb.connect().execute(\"SELECT COUNT(*) FROM read_parquet('data/raw/sales.parquet')\").fetchone())"` — should return `(2000000,)`
 
@@ -44,7 +44,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step A3 — Extract and fix `pipeline_local.py`
 
-- [x] Create `duckdb-pipeline/pipeline_local.py` from the article's "Transform, Aggregate, And Write" block. Strip escapes. Set `memory_limit` and `threads` to values appropriate for your machine.
+- [x] Create `duckdb-pipeline/setup_a/pipeline_local.py` from the article's "Transform, Aggregate, And Write" block. Strip escapes. Set `memory_limit` and `threads` to values appropriate for your machine.
 
   **Verify before checking:**
   - Script prints an elapsed time (should be well under 5 seconds for 2M rows)
@@ -57,10 +57,10 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step A4 — Extract and fix `inspect_plan.py`
 
-- [x] Create `duckdb-pipeline/inspect_plan.py` from the article's "Inspect The Query Plan" block. Strip escapes.
+- [x] Create `duckdb-pipeline/setup_a/inspect_plan.py` from the article's "Inspect The Query Plan" block. Strip escapes.
 
   **Verify before checking:**
-  - `uv run inspect_plan.py` prints multi-line query plan output
+  - `uv run setup_a/inspect_plan.py` prints multi-line query plan output
   - The output contains `PARQUET_SCAN` with a `Filters` annotation — this confirms the `country = 'US'` filter is pushed into the scan, not applied after reading every row
   - If `Filters` is absent, the predicate pushdown claim in the article does not hold for your DuckDB version — note this before checking the box
 
@@ -85,7 +85,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step B1 — Clone duckdb-iceberg and start the stack
 
-- [ ] Run:
+- [x] Run:
 
   ```
   git clone https://github.com/duckdb/duckdb-iceberg.git
@@ -104,7 +104,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step B2 — Generate the incremental data file
 
-- [ ] Create `duckdb-pipeline/generate_incremental.py` with the following content (already escape-clean, no fixes needed):
+- [x] Create `duckdb-pipeline/setup_b/generate_incremental.py` with the following content (already escape-clean, no fixes needed):
 
   ```python
   import duckdb
@@ -133,14 +133,14 @@ Check each box only after you have confirmed the step works. Do not proceed to t
   ```
 
   **Verify before checking:**
-  - `uv run generate_incremental.py` prints `Incremental file written`
+  - `uv run setup_b/generate_incremental.py` prints `Incremental file written`
   - `data/raw/sales_incremental.parquet` exists and is non-empty
 
 ---
 
 ### Step B3 — Extract and fix `pipeline_iceberg.py` (initial load)
 
-- [ ] Create `duckdb-pipeline/pipeline_iceberg.py` from the article's "Connect, Create, And Load" block. Strip all escapes. Confirm these values match the Docker Compose defaults:
+- [ ] Create `duckdb-pipeline/setup_b/pipeline_iceberg.py` from the article's "Connect, Create, And Load" block. Strip all escapes. Confirm these values match the Docker Compose defaults:
   - `KEY_ID`: `admin`
   - `SECRET`: `password`
   - MinIO `ENDPOINT`: `127.0.0.1:9000`
