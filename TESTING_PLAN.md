@@ -156,7 +156,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step B4 — Extract and fix the MERGE INTO script
 
-- [ ] Extract the "Upsert With MERGE INTO" block from the article and run it (either appended to `pipeline_iceberg.py` or as a separate script). Strip escapes.
+- [x] Extract the "Upsert With MERGE INTO" block from the article and run it (either appended to `pipeline_iceberg.py` or as a separate script). Strip escapes.
 
   **Verify before checking:**
   - Script prints `Upsert complete`
