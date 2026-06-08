@@ -16,6 +16,10 @@ This is a blog post repository, not a software project. It contains a single lon
 
 Images are embedded in the Markdown via `![][image1]`, `![][image2]`, `![][image3]` reference-style links — the image files are the targets.
 
+## Git Commit Rules
+
+- Do not add co-author lines, attribution lines, or any mention of Claude or AI tools to commit messages.
+
 ## Article Content Notes
 
 - The article is factual/practitioner-oriented; claims cite named sources with dates (DataExpert.io, Digital Turbine, Miles Cole LakeBench, endjin)
