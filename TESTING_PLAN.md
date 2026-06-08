@@ -178,7 +178,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step B6 — Tear down
 
-- [ ] Run from inside the `duckdb-iceberg` directory:
+- [x] Run from inside the `duckdb-iceberg` directory:
 
   ```
   docker compose -f scripts/docker-compose.yml down -v
@@ -190,7 +190,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step B7 — Commit Setup B
 
-- [ ] Commit all Setup B scripts once all steps above are verified.
+- [x] Commit all Setup B scripts once all steps above are verified.
 
   ```
   git add duckdb-pipeline/
