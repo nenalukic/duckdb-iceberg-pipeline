@@ -298,7 +298,7 @@ con.execute("""
 \# For named catalogs or cloud providers, replace '' with the warehouse identifier.  
 \# Verified against DuckDB v1.5.3 Iceberg extension docs (May 2026).  
 con.execute("""  
-    ATTACH 'warehouse\_name' AS lakehouse (  
+    ATTACH '' AS lakehouse (  
         TYPE         iceberg,  
         CLIENT\_ID    'admin',  
         CLIENT\_SECRET 'password',  
@@ -376,9 +376,7 @@ Iceberg stores every committed write as an immutable snapshot. Each snapshot has
 ```
 \# Inspect the full snapshot history  
 snapshots \= con.execute("""  
-    SELECT \* FROM iceberg\_snapshots(  
-        lakehouse.analytics.sales\_summary  
-    )  
+    SELECT \* FROM iceberg\_snapshots('lakehouse.analytics.sales\_summary')  
 """).fetchdf()
 
 \# sequence\_number: version counter (1, 2, 3...)  
@@ -387,7 +385,8 @@ snapshots \= con.execute("""
 print(snapshots\[\["sequence\_number", "snapshot\_id", "timestamp\_ms"\]\])
 
 \# Query the table as it existed before the upsert  
-first\_snapshot \= snapshots\["snapshot\_id"\].iloc\[0\]
+\# Sort ascending so iloc[0] is the oldest snapshot (initial load), not the newest  
+first\_snapshot \= snapshots.sort\_values("sequence\_number")\["snapshot\_id"\].iloc\[0\]
 
 historical \= con.execute(f"""  
     SELECT category, SUM(net\_revenue) AS revenue  
