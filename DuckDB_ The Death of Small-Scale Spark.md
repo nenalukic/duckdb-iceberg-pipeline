@@ -54,7 +54,7 @@ The table below summarizes four independent tests across a range of scales and w
 
 ![][image2] 
 
-*Four benchmarks from independent practitioners in 2025\. Rows three and four include the honest ceiling: where Spark with a native engine wins back.*
+*Four benchmarks from independent practitioners in 2025. Rows three and four include the honest ceiling: where Spark with a native engine wins back.*
 
 **The Laptop Test: Up To 100x On Sub-20 GB**
 
@@ -88,18 +88,20 @@ The setup takes under five minutes. That fact is itself an argument.
 
 uv is the current default Python package manager for engineers who care about speed and reproducibility. Install it once, then initialize a project:
 
-\# Install uv if you do not have it  
-curl \-LsSf https://astral.sh/uv/install.sh | sh
+```bash
+# Install uv if you do not have it
+curl -LsSf https://astral.sh/uv/install.sh | sh
 
-\# Create the project  
-uv init duckdb-pipeline  
+# Create the project
+uv init duckdb-pipeline
 cd duckdb-pipeline
 
-\# Add dependencies  
+# Add dependencies
 uv add duckdb pandas pyarrow
 
-\# Run any script with the managed environment  
+# Run any script with the managed environment
 uv run pipeline.py
+```
 
 No JVM. No cluster configuration. No executor memory tuning. DuckDB is approximately 60 MB with zero external dependencies. uv resolves and locks the environment in milliseconds, and uv run guarantees your script always uses the correct versions without manual activation.
 
@@ -111,34 +113,36 @@ Install the DuckDB extension by ChuckJonas from the VS Code marketplace. It give
 
 A clean DuckDB project sits like this:
 
-duckdb-pipeline/  
-├── .venv/                  \# Managed by uv  
-├── data/  
-│   ├── raw/                \# Input Parquet or CSV files  
-│   └── processed/          \# Transformed output  
-├── iceberg\_warehouse/      \# Local Iceberg catalog for lab setup  
-├── sql/                    \# Reusable SQL transform files  
-├── pipeline.py             \# Main ETL script  
-├── pyproject.toml          \# uv-managed dependencies  
-└── uv.lock                 \# Locked dependency graph
+```
+duckdb-pipeline/
+├── .venv/                  # Managed by uv
+├── data/
+│   ├── raw/                # Input Parquet or CSV files
+│   └── processed/          # Transformed output
+├── iceberg_warehouse/      # Local Iceberg catalog for lab setup
+├── sql/                    # Reusable SQL transform files
+├── pipeline.py             # Main ETL script
+├── pyproject.toml          # uv-managed dependencies
+└── uv.lock                 # Locked dependency graph
+```
 
 **Production Guardrails**
 
 Set explicit resource limits before touching any large dataset. DuckDB's defaults are permissive by design, and an unguarded aggregation on a large join can exhaust memory without warning.
 
-```
+```python
 import duckdb
 
-con \= duckdb.connect("analytics.duckdb")
+con = duckdb.connect("analytics.duckdb")
 
-con.execute("SET memory\_limit \= '12GB'")  
-con.execute("SET temp\_directory \= '/tmp/duckdb\_spill'")  
-con.execute("SET max\_temp\_directory\_size \= '50GB'")  
-con.execute("SET threads \= 8")           \# or: SET threads \= system\_threads  
-con.execute("SET preserve\_insertion\_order \= false")
-````
+con.execute("SET memory_limit = '12GB'")
+con.execute("SET temp_directory = '/tmp/duckdb_spill'")
+con.execute("SET max_temp_directory_size = '50GB'")
+con.execute("SET threads = 8")           # or: SET threads = system_threads
+con.execute("SET preserve_insertion_order = false")
+```
 
-Set memory\_limit to roughly 75 percent of available RAM. Set temp\_directory to your fastest disk. The threads value of 8 is a conservative default for shared machines. On a dedicated box, use SET threads \= system\_threads to let DuckDB claim every core automatically. These guardrails are the difference between a graceful spill and an out-of-memory failure mid-job.
+Set `memory_limit` to roughly 75 percent of available RAM. Set `temp_directory` to your fastest disk. The threads value of 8 is a conservative default for shared machines. On a dedicated box, use `SET threads = system_threads` to let DuckDB claim every core automatically. These guardrails are the difference between a graceful spill and an out-of-memory failure mid-job.
 
 ## **A Real ETL Pipeline: From Parquet To Iceberg**
 
@@ -150,87 +154,88 @@ Both setups use identical DuckDB patterns. The difference is where the data live
 
 **Generate Sample Data**
 
-```
-\# generate\_data.py  
+```python
+# generate_data.py
 import duckdb
 
-con \= duckdb.connect()
+con = duckdb.connect()
 
-con.execute("""  
-    COPY (  
-        SELECT  
-            (random() \* 1000000)::INTEGER          AS order\_id,  
-            \['electronics','clothing','food','books'\]\[  
-                floor(random() \* 4 \+ 1)::INTEGER\]  AS category,  
-            \['US','DE','FR','BR','JP'\]\[  
-                floor(random() \* 5 \+ 1)::INTEGER\]  AS country,  
-            (random() \* 500 \+ 5)::DECIMAL(10,2)    AS amount,  
-            (random() \* 0.3)::DECIMAL(5,4)          AS discount\_rate,  
-            NOW() \- INTERVAL (random() \* 365\) DAY  AS order\_date  
-        FROM range(2000000)  
-    )  
-    TO 'data/raw/sales.parquet'  
-    (FORMAT parquet, COMPRESSION zstd)  
+con.execute("""
+    COPY (
+        SELECT
+            (random() * 1000000)::INTEGER          AS order_id,
+            ['electronics','clothing','food','books'][
+                floor(random() * 4 + 1)::INTEGER]  AS category,
+            ['US','DE','FR','BR','JP'][
+                floor(random() * 5 + 1)::INTEGER]  AS country,
+            (random() * 500 + 5)::DECIMAL(10,2)    AS amount,
+            (random() * 0.3)::DECIMAL(5,4)          AS discount_rate,
+            NOW() - INTERVAL (random() * 365) DAY  AS order_date
+        FROM range(2000000)
+    )
+    TO 'data/raw/sales.parquet'
+    (FORMAT parquet, COMPRESSION zstd)
 """)
 
 con.close()
 ```
+
 **Transform, Aggregate, And Write**
 
-```
-\# pipeline\_local.py  
-import duckdb  
+```python
+# pipeline_local.py
+import duckdb
 import time
 
-con \= duckdb.connect("analytics.duckdb")  
-con.execute("SET memory\_limit \= '12GB'")  
-con.execute("SET threads \= 8")
+con = duckdb.connect("analytics.duckdb")
+con.execute("SET memory_limit = '12GB'")
+con.execute("SET threads = 8")
 
-start \= time.perf\_counter()
+start = time.perf_counter()
 
-\# DuckDB reads Parquet directly. No import step.  
-\# Note on the window function: DuckDB evaluates aggregate expressions inside  
-\# OVER() after the GROUP BY is resolved, so SUM(amount) in the RANK() clause  
-\# refers to the already-grouped per-category-country-month sum, not raw rows.  
-con.execute("""  
-    CREATE OR REPLACE TABLE sales\_summary AS  
-    SELECT  
-        category,  
-        country,  
-        DATE\_TRUNC('month', order\_date)              AS month,  
-        COUNT(\*)                                      AS total\_orders,  
-        SUM(amount)                                   AS gross\_revenue,  
-        SUM(amount \* (1 \- discount\_rate))             AS net\_revenue,  
-        AVG(discount\_rate)                            AS avg\_discount,  
-        RANK() OVER (  
-            PARTITION BY category  
-            ORDER BY SUM(amount) DESC  
-        )                                             AS revenue\_rank  
-    FROM read\_parquet('data/raw/sales.parquet')  
-    WHERE order\_date \>= CURRENT\_DATE \- INTERVAL 90 DAY  
-    GROUP BY 1, 2, 3  
+# DuckDB reads Parquet directly. No import step.
+# Note on the window function: DuckDB evaluates aggregate expressions inside
+# OVER() after the GROUP BY is resolved, so SUM(amount) in the RANK() clause
+# refers to the already-grouped per-category-country-month sum, not raw rows.
+con.execute("""
+    CREATE OR REPLACE TABLE sales_summary AS
+    SELECT
+        category,
+        country,
+        DATE_TRUNC('month', order_date)              AS month,
+        COUNT(*)                                      AS total_orders,
+        SUM(amount)                                   AS gross_revenue,
+        SUM(amount * (1 - discount_rate))             AS net_revenue,
+        AVG(discount_rate)                            AS avg_discount,
+        RANK() OVER (
+            PARTITION BY category
+            ORDER BY SUM(amount) DESC
+        )                                             AS revenue_rank
+    FROM read_parquet('data/raw/sales.parquet')
+    WHERE order_date >= CURRENT_DATE - INTERVAL 90 DAY
+    GROUP BY 1, 2, 3
 """)
 
-elapsed \= time.perf\_counter() \- start  
+elapsed = time.perf_counter() - start
 print(f"Transform complete in {elapsed:.3f}s")
 
-\# Write output to Parquet with Zstandard compression  
-con.execute("""  
-    COPY sales\_summary  
-    TO 'data/processed/sales\_summary.parquet'  
-    (FORMAT parquet, COMPRESSION zstd, ROW\_GROUP\_SIZE 100000\)  
+# Write output to Parquet with Zstandard compression
+con.execute("""
+    COPY sales_summary
+    TO 'data/processed/sales_summary.parquet'
+    (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 100000)
 """)
 
-\# Verify  
-result \= con.execute("""  
-    SELECT category, COUNT(DISTINCT country) AS markets,  
-           SUM(net\_revenue) AS total\_net\_revenue  
-    FROM sales\_summary  
-    GROUP BY category  
-    ORDER BY total\_net\_revenue DESC  
+# Verify
+result = con.execute("""
+    SELECT category, COUNT(DISTINCT country) AS markets,
+           SUM(net_revenue) AS total_net_revenue
+    FROM sales_summary
+    GROUP BY category
+    ORDER BY total_net_revenue DESC
 """).fetchdf()
 
-print(result)  
+print(result)
 con.close()
 ```
 
@@ -238,22 +243,22 @@ con.close()
 
 Before any pipeline goes near production, check what the optimizer is doing:
 
-```
-con.execute("PRAGMA enable\_profiling")
+```python
+con.execute("PRAGMA enable_profiling")
 
-plan \= con.execute("""  
-    EXPLAIN ANALYZE  
-    SELECT category, SUM(amount)  
-    FROM read\_parquet('data/raw/sales.parquet')  
-    WHERE country \= 'US'  
-    GROUP BY category  
+plan = con.execute("""
+    EXPLAIN ANALYZE
+    SELECT category, SUM(amount)
+    FROM read_parquet('data/raw/sales.parquet')
+    WHERE country = 'US'
+    GROUP BY category
 """).fetchall()
 
-for row in plan:  
-    print(row\[1\])
+for row in plan:
+    print(row[1])
 ```
 
-Look for PARQUET\_SCAN at the base of the plan with a Filters annotation. That confirms the filter is pushed into the scan, not applied after reading every row.
+Look for `PARQUET_SCAN` at the base of the plan with a `Filters` annotation. That confirms the filter is pushed into the scan, not applied after reading every row.
 
 ### **Setup B: Iceberg REST Catalog Pipeline**
 
@@ -261,110 +266,114 @@ This is the argument that changes the scope of what DuckDB is. Since v1.4.0 LTS 
 
 **Start The Local Catalog (Lab Setup)**
 
-\# Clone the DuckDB Iceberg test scripts  
-git clone https://github.com/duckdb/duckdb-iceberg.git  
+```bash
+# Clone the DuckDB Iceberg test scripts
+git clone https://github.com/duckdb/duckdb-iceberg.git
 cd duckdb-iceberg
 
-\# Start a local REST catalog on port 8181 and MinIO on port 9000  
-docker compose \-f scripts/docker-compose.yml up \-d
+# Start a local REST catalog on port 8181 and MinIO on port 9000
+docker compose -f scripts/docker-compose.yml up -d
+```
 
-For production on AWS, replace the local catalog attachment below with your S3 Tables ARN and call load\_aws\_credentials() instead of the manual secret.
+For production on AWS, replace the local catalog attachment below with your S3 Tables ARN and call `load_aws_credentials()` instead of the manual secret.
 
 **Connect, Create, And Load**
 
-```
-\# pipeline\_iceberg.py  
+```python
+# pipeline_iceberg.py
 import duckdb
 
-con \= duckdb.connect()
+con = duckdb.connect()
 
-con.execute("INSTALL iceberg; LOAD iceberg")  
+con.execute("INSTALL iceberg; LOAD iceberg")
 con.execute("INSTALL httpfs;  LOAD httpfs")
 
-\# Configure storage credentials (MinIO for local lab)  
-con.execute("""  
-    CREATE OR REPLACE SECRET minio\_secret (  
-        TYPE s3,  
-        KEY\_ID   'admin',  
-        SECRET   'password',  
-        ENDPOINT '127.0.0.1:9000',  
-        URL\_STYLE 'path',  
-        USE\_SSL   false  
-    )  
+# Configure storage credentials (MinIO for local lab)
+con.execute("""
+    CREATE OR REPLACE SECRET minio_secret (
+        TYPE s3,
+        KEY_ID    'admin',
+        SECRET    'password',
+        ENDPOINT  '127.0.0.1:9000',
+        URL_STYLE 'path',
+        USE_SSL   false
+    )
 """)
 
-\# Attach the Iceberg REST catalog.  
-\# The empty string '' is the warehouse name for this local catalog.  
-\# For named catalogs or cloud providers, replace '' with the warehouse identifier.  
-\# Verified against DuckDB v1.5.3 Iceberg extension docs (May 2026).  
-con.execute("""  
-    ATTACH '' AS lakehouse (  
-        TYPE         iceberg,  
-        CLIENT\_ID    'admin',  
-        CLIENT\_SECRET 'password',  
-        ENDPOINT     'http://127.0.0.1:8181'  
-    )  
+# Attach the Iceberg REST catalog.
+# The empty string '' is the warehouse name for this local catalog.
+# For named catalogs or cloud providers, replace '' with the warehouse identifier.
+# Verified against DuckDB v1.5.3 Iceberg extension docs (May 2026).
+con.execute("""
+    ATTACH '' AS lakehouse (
+        TYPE          iceberg,
+        CLIENT_ID     'admin',
+        CLIENT_SECRET 'password',
+        ENDPOINT      'http://127.0.0.1:8181'
+    )
 """)
 
 con.execute("CREATE SCHEMA IF NOT EXISTS lakehouse.analytics")
 
-con.execute("""  
-    CREATE TABLE IF NOT EXISTS lakehouse.analytics.sales\_summary (  
-        category     VARCHAR,  
-        country      VARCHAR,  
-        month        TIMESTAMP,  
-        total\_orders BIGINT,  
-        net\_revenue  DECIMAL(18,2)  
-    )  
+con.execute("""
+    CREATE TABLE IF NOT EXISTS lakehouse.analytics.sales_summary (
+        category     VARCHAR,
+        country      VARCHAR,
+        month        TIMESTAMP,
+        total_orders BIGINT,
+        net_revenue  DECIMAL(18,2)
+    )
 """)
 
-\# Initial load from local Parquet  
-con.execute("""  
-    INSERT INTO lakehouse.analytics.sales\_summary  
-    SELECT  
-        category,  
-        country,  
-        DATE\_TRUNC('month', order\_date)        AS month,  
-        COUNT(\*)                                AS total\_orders,  
-        SUM(amount \* (1 \- discount\_rate))       AS net\_revenue  
-    FROM read\_parquet('data/raw/sales.parquet')  
-    GROUP BY 1, 2, 3  
+# Initial load from local Parquet
+con.execute("""
+    INSERT INTO lakehouse.analytics.sales_summary
+    SELECT
+        category,
+        country,
+        DATE_TRUNC('month', order_date)        AS month,
+        COUNT(*)                                AS total_orders,
+        SUM(amount * (1 - discount_rate))       AS net_revenue
+    FROM read_parquet('data/raw/sales.parquet')
+    GROUP BY 1, 2, 3
 """)
 
 print("Initial load complete")
 ```
+
 **Upsert With MERGE INTO**
-```
-\# Stage incremental data from a new Parquet file  
-con.execute("""  
-    CREATE OR REPLACE TEMP TABLE incremental AS  
-    SELECT  
-        category,  
-        country,  
-        DATE\_TRUNC('month', order\_date)        AS month,  
-        COUNT(\*)                                AS total\_orders,  
-        SUM(amount \* (1 \- discount\_rate))       AS net\_revenue  
-    FROM read\_parquet('data/raw/sales\_incremental.parquet')  
-    GROUP BY 1, 2, 3  
+
+```python
+# Stage incremental data from a new Parquet file
+con.execute("""
+    CREATE OR REPLACE TEMP TABLE incremental AS
+    SELECT
+        category,
+        country,
+        DATE_TRUNC('month', order_date)        AS month,
+        COUNT(*)                                AS total_orders,
+        SUM(amount * (1 - discount_rate))       AS net_revenue
+    FROM read_parquet('data/raw/sales_incremental.parquet')
+    GROUP BY 1, 2, 3
 """)
 
-\# MERGE INTO: update existing rows, insert new ones.  
-\# Verified: MERGE INTO against Iceberg REST catalog tables was announced  
-\# in the official DuckDB v1.5.3 release post (duckdb.org, May 29 2026).  
-con.execute("""  
-    MERGE INTO lakehouse.analytics.sales\_summary AS target  
-    USING incremental AS source  
-        ON  target.category \= source.category  
-        AND target.country  \= source.country  
-        AND target.month    \= source.month  
-    WHEN MATCHED THEN  
-        UPDATE SET  
-            total\_orders \= target.total\_orders \+ source.total\_orders,  
-            net\_revenue  \= target.net\_revenue  \+ source.net\_revenue  
-    WHEN NOT MATCHED THEN  
-        INSERT (category, country, month, total\_orders, net\_revenue)  
-        VALUES (source.category, source.country, source.month,  
-                source.total\_orders, source.net\_revenue)  
+# MERGE INTO: update existing rows, insert new ones.
+# Verified: MERGE INTO against Iceberg REST catalog tables was announced
+# in the official DuckDB v1.5.3 release post (duckdb.org, May 29 2026).
+con.execute("""
+    MERGE INTO lakehouse.analytics.sales_summary AS target
+    USING incremental AS source
+        ON  target.category = source.category
+        AND target.country  = source.country
+        AND target.month    = source.month
+    WHEN MATCHED THEN
+        UPDATE SET
+            total_orders = target.total_orders + source.total_orders,
+            net_revenue  = target.net_revenue  + source.net_revenue
+    WHEN NOT MATCHED THEN
+        INSERT (category, country, month, total_orders, net_revenue)
+        VALUES (source.category, source.country, source.month,
+                source.total_orders, source.net_revenue)
 """)
 
 print("Upsert complete")
@@ -372,31 +381,32 @@ print("Upsert complete")
 
 **Time Travel And Snapshot Inspection**
 
-Iceberg stores every committed write as an immutable snapshot. Each snapshot has a snapshot\_id (a unique integer assigned at commit time) and a sequence\_number (the monotonically increasing version counter). Time travel lets you query the table as it existed at any past snapshot, which is the primary mechanism for debugging bad loads, auditing state before a MERGE, and recovering from accidental deletes.
-```
-\# Inspect the full snapshot history  
-snapshots \= con.execute("""  
-    SELECT \* FROM iceberg\_snapshots('lakehouse.analytics.sales\_summary')  
+Iceberg stores every committed write as an immutable snapshot. Each snapshot has a `snapshot_id` (a unique integer assigned at commit time) and a `sequence_number` (the monotonically increasing version counter). Time travel lets you query the table as it existed at any past snapshot, which is the primary mechanism for debugging bad loads, auditing state before a MERGE, and recovering from accidental deletes.
+
+```python
+# Inspect the full snapshot history
+snapshots = con.execute("""
+    SELECT * FROM iceberg_snapshots('lakehouse.analytics.sales_summary')
 """).fetchdf()
 
-\# sequence\_number: version counter (1, 2, 3...)  
-\# snapshot\_id:     unique commit identifier used for AT (VERSION \=\> ...)  
-\# timestamp\_ms:    wall-clock time of the commit  
-print(snapshots\[\["sequence\_number", "snapshot\_id", "timestamp\_ms"\]\])
+# sequence_number: version counter (1, 2, 3...)
+# snapshot_id:     unique commit identifier used for AT (VERSION => ...)
+# timestamp_ms:    wall-clock time of the commit
+print(snapshots[["sequence_number", "snapshot_id", "timestamp_ms"]])
 
-\# Query the table as it existed before the upsert  
-\# Sort ascending so iloc[0] is the oldest snapshot (initial load), not the newest  
-first\_snapshot \= snapshots.sort\_values("sequence\_number")\["snapshot\_id"\].iloc\[0\]
+# Query the table as it existed before the upsert
+# Sort ascending so iloc[0] is the oldest snapshot (initial load), not the newest
+first_snapshot = snapshots.sort_values("sequence_number")["snapshot_id"].iloc[0]
 
-historical \= con.execute(f"""  
-    SELECT category, SUM(net\_revenue) AS revenue  
-    FROM lakehouse.analytics.sales\_summary  
-        AT (VERSION \=\> {first\_snapshot})  
-    GROUP BY category  
-    ORDER BY revenue DESC  
+historical = con.execute(f"""
+    SELECT category, SUM(net_revenue) AS revenue
+    FROM lakehouse.analytics.sales_summary
+        AT (VERSION => {first_snapshot})
+    GROUP BY category
+    ORDER BY revenue DESC
 """).fetchdf()
 
-print("State before upsert:")  
+print("State before upsert:")
 print(historical)
 
 con.close()
@@ -412,7 +422,7 @@ The decision framework below maps workload scale against operational requirement
 
 ![][image3] 
 
-*Three clear zones based on data size and team requirements. The overlap zone is where you benchmark before deciding. Sources: DataExpert.io, Miles Cole LakeBench, endjin Fabric Study, all 2025\.*
+*Three clear zones based on data size and team requirements. The overlap zone is where you benchmark before deciding. Sources: DataExpert.io, Miles Cole LakeBench, endjin Fabric Study, all 2025.*
 
 Spark wins in four specific situations.
 
@@ -430,7 +440,7 @@ The mistake is not using Spark. The mistake is reaching for it without asking wh
 
 ## **The Engineer You Are Becoming**
 
-There is a version of this story where DuckDB is just a convenience for local development. That version missed what happened in 2025 and 2026\.
+There is a version of this story where DuckDB is just a convenience for local development. That version missed what happened in 2025 and 2026.
 
 DuckDB with Iceberg write support means you produce tables that Spark, Trino, and Flink can read. You run MERGE INTO upserts against a shared lakehouse on S3 without a cluster. You inspect snapshot history and time travel to any previous state from a Python script. Watershed serves 75,000 daily DuckDB queries in production. Okta processed 7.5 trillion records across 130 million files using concurrent DuckDB instances on AWS Lambda, handling spikes from 1.5 TB to 50 TB per day. Digital Turbine replaced a 100-line Scala project with six lines of Python.
 
@@ -443,4 +453,3 @@ The deeper shift is in how you frame the question. Choosing the right compute la
 You are becoming the engineer who asks the right question before picking the tool. Does this job need a cluster? Most of the time, for most of the pipelines in most of the stacks you will encounter, the answer is no.
 
 DuckDB is what you reach for when the answer is no.
-
