@@ -167,7 +167,7 @@ Check each box only after you have confirmed the step works. Do not proceed to t
 
 ### Step B5 — Extract and fix the time travel script
 
-- [ ] Extract the "Time Travel And Snapshot Inspection" block. Strip escapes.
+- [x] Extract the "Time Travel And Snapshot Inspection" block. Strip escapes.
 
   **Verify before checking:**
   - `snapshots` DataFrame prints with at least two rows — one for the initial INSERT, one for the MERGE
