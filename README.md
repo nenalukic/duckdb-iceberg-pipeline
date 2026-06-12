@@ -1,6 +1,6 @@
 # DuckDB Iceberg Pipeline
 
-Companion code for the article **[DuckDB: The Death Of Small-Scale Spark](https://medium.com/towards-data-engineering/duckdb-the-death-of-small-scale-spark-e86ac6aedf23)**.
+**[DuckDB: The Death Of Small-Scale Spark](https://medium.com/towards-data-engineering/duckdb-the-death-of-small-scale-spark-e86ac6aedf23)**.
 
 Two fully working pipelines that show what DuckDB can do on a single machine — no cluster, no JVM, no executor negotiation:
 
