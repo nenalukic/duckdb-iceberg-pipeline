@@ -1,3 +1,33 @@
-venv/
+# Article and visuals — stay local only
+DuckDB_ The Death of Small-Scale Spark.md
+Visual 1.png
+Visual 2.png
+Visual 3.png
+thumbnail.png
+
+# Repo meta-files
+CLAUDE.md
+TESTING_PLAN.md
+
+# DuckDB database files
+*.duckdb
+*.duckdb.wal
+
+# Generated data files — reproducible via scripts
+duckdb-pipeline/data/
+
+# Python
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# uv
+.python-version
+
+# Environment
 .env
+
+# macOS
+.DS_Store
